@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
     anthropic_model: str = "claude-haiku-4-5"
 
+    # Postgres + pgvector (Sesión 08). Driver async: postgresql+asyncpg://...
+    database_url: str = "postgresql+asyncpg://estimator:estimator@localhost:5433/estimator"
+
 
 @lru_cache
 def get_settings() -> Settings:

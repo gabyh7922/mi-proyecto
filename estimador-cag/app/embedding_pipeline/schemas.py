@@ -1,9 +1,10 @@
-"""Modelos de datos del pipeline de chunking + embeddings (Sesión 07).
+"""Modelos de datos del pipeline de chunking + embeddings + búsqueda semántica.
 
 Los presupuestos históricos entran como `Budget`, se parten en `Chunk` (un
-componente = un chunk) y se vectorizan a `EmbeddedChunk`. No se persiste nada
-todavía: `IngestResponse` devuelve los vectores directamente en la respuesta
-HTTP (la persistencia en pgvector entra en la Sesión 08).
+componente = un chunk) y se vectorizan a `EmbeddedChunk`. Desde la Sesión 08,
+`POST /embeddings/ingest` persiste esos chunks en Postgres/pgvector en vez de
+devolverlos en la respuesta (contrato `IngestRequest`/`IngestResponse` de más
+abajo); `POST /search` resuelve búsquedas semánticas sobre lo ya persistido.
 """
 
 from enum import Enum
@@ -55,16 +56,36 @@ class EmbeddedChunk(Chunk):
 
 
 class IngestRequest(BaseModel):
-    budgets: list[Budget]
+    """Payload de `POST /embeddings/ingest` (Sesión 08: persiste, no devuelve vectores)."""
 
-
-class IngestStats(BaseModel):
-    total_budgets: int
-    total_chunks: int
-    total_tokens: int
-    estimated_cost_usd: float
+    source_path: str
+    document_type: str
+    content: Budget
 
 
 class IngestResponse(BaseModel):
-    chunks: list[EmbeddedChunk]
-    stats: IngestStats
+    document_id: int
+    chunks_created: int
+    embedding_dimension: int
+    ingestion_time_ms: float
+
+
+class SearchRequest(BaseModel):
+    query: str
+    k: int = Field(default=5, ge=1, le=50)
+
+
+class SearchResult(BaseModel):
+    chunk_id: int
+    document_id: int
+    chunk_type: str
+    content: str
+    distance: float
+    metadata: dict
+
+
+class SearchResponse(BaseModel):
+    query: str
+    k: int
+    search_time_ms: float
+    results: list[SearchResult]

@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from app.embedding_pipeline.router import router as embedding_router
+from app.embedding_pipeline.search_router import router as search_router
 from app.routers import estimations, sessions
 
 app = FastAPI(
@@ -17,6 +18,7 @@ app = FastAPI(
 app.include_router(estimations.router, prefix="/api/v1")
 app.include_router(sessions.router, prefix="/api/v1")
 app.include_router(embedding_router, prefix="/api/v1")
+app.include_router(search_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["health"])

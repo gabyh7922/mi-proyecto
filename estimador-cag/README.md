@@ -188,3 +188,60 @@ uv run python scripts/compare.py \
 ### Sanity check
 
 Resultados reales de las 3 parejas de validación en [`app/embedding_pipeline/SANITY_CHECK.md`](app/embedding_pipeline/SANITY_CHECK.md).
+
+## Sesión 08 — Migración a pgvector + endpoint de búsqueda
+
+El pipeline de la Sesión 07 pasa de devolver vectores en memoria a **persistirlos en PostgreSQL + pgvector** y a exponer un endpoint de búsqueda semántica funcional sobre los presupuestos históricos.
+
+### Levantar el stack
+
+```bash
+cp .env.example .env   # completar OPENAI_API_KEY / ANTHROPIC_API_KEY
+docker compose up -d postgres
+docker compose build ai_service
+docker compose run --rm ai_service uv run alembic upgrade head
+docker compose up -d ai_service
+```
+
+Verificar Postgres:
+
+```bash
+docker compose exec postgres psql -U estimator -d estimator -c "SELECT version();"
+```
+
+> Nota: el `CMD` de la imagen ya usa `uv run uvicorn ...`, pero al invocar otros comandos sueltos con `docker compose run --rm ai_service <cmd>` hay que anteponer `uv run` (p. ej. `uv run alembic ...`), porque ese `run` sustituye el `CMD` por completo y `alembic` no está en el `PATH` del sistema, solo en el venv que gestiona `uv`.
+
+### Esquema
+
+Migración `alembic/versions/0001_initial_schema.py`: extensión `vector`, tabla `documents` (un presupuesto = una fila) y tabla `chunks` (`ON DELETE CASCADE`), sin índice vectorial todavía (deliberado — se añade en la sesión en vivo, midiendo su impacto contra este baseline de sequential scan).
+
+Decisiones de diseño:
+
+- **Dos tablas, no una.** Un presupuesto produce N chunks; una sola tabla duplicaría la metadata del documento en cada fila y perdería integridad referencial. Con `documents`/`chunks` separadas y `ON DELETE CASCADE`, borrar un presupuesto borra automáticamente sus chunks.
+- **`metadata` como JSONB en ambas tablas**, no columnas nuevas por campo. La metadata estable y consultada por igualdad (`chunk_type`, `document_type`) va en columnas tipadas; la metadata variable que el chunker puede enriquecer (sector, tecnología, complejidad, horas estimadas) va en JSONB con un índice GIN, para no tener que migrar el schema cada vez que el chunker añade un campo.
+- **`cosine_distance` (`<=>`), no L2 ni inner product.** Los embeddings de `text-embedding-3-small` vienen normalizados, así que `cosine_distance` e `inner_product` son equivalentes en el ranking resultante; se elige coseno por ser la convención dominante en literatura RAG y porque, si más adelante se añade un índice HNSW con `vector_cosine_ops`, operador de la query y operator class del índice quedan alineados por construcción (un desalineamiento entre ambos hace que Postgres ignore el índice silenciosamente).
+- **Sin índice vectorial todavía.** Con 62 chunks el sequential scan tarda ~1-2 ms (confirmado con `EXPLAIN ANALYZE`, ver más abajo) — el índice HNSW y su impacto medible es contenido de la sesión en vivo, no de este ejercicio.
+
+Confirmar que no hay índice vectorial (sequential scan):
+
+```bash
+docker compose exec postgres psql -U estimator -d estimator -c "
+EXPLAIN ANALYZE
+SELECT id, embedding <=> (SELECT embedding FROM chunks LIMIT 1) AS distance
+FROM chunks ORDER BY embedding <=> (SELECT embedding FROM chunks LIMIT 1) LIMIT 5;"
+```
+
+### Endpoints
+
+- `POST /api/v1/embeddings/ingest` — `{"source_path", "document_type", "content": <Budget>}`. Verifica `source_path` duplicado (`409` con `document_id`), corre chunker + embedder, persiste `Document` + `Chunk`s en una única transacción. Devuelve `{document_id, chunks_created, embedding_dimension, ingestion_time_ms}`.
+- `POST /api/v1/search` — `{"query", "k"}`. Embebe la query y devuelve los `k` chunks más cercanos por distancia coseno, con `search_time_ms`.
+
+### Datos y script de validación
+
+`data/budgets_sample.json` (los mismos 15 presupuestos sintéticos de la Sesión 07) ingestados vía `POST /api/v1/embeddings/ingest` → 15 `documents`, 62 `chunks`.
+
+```bash
+docker compose run --rm ai_service uv run python scripts/query_examples.py
+```
+
+`scripts/query_examples.py` corre 5 queries representativas (match directo, reformulación semántica, dominio distinto, ambigua, específica) contra `/api/v1/search` en proceso (vía `httpx.AsyncClient` + `ASGITransport`, el mismo patrón que ya usan los tests del proyecto — así el script no depende de que haya un servidor HTTP levantado aparte). Output real en [`output_examples.txt`](output_examples.txt).
