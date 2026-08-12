@@ -1,0 +1,21 @@
+Embebiendo 5 queries del golden set (fuera de la medición de latencia)...
+Calentando el cross-encoder (primera carga descarga/instancia el modelo)...
+
+## Medición de recuperación — precisión@5 y latencia mediana
+
+| Config | Búsqueda | Reranking | Precisión@5 | Latencia mediana (ms) |
+| --- | --- | --- | --- | --- |
+| A | Vectorial | No | 0.92 | 36 |
+| B | Híbrida | No | 0.92 | 39 |
+| C | Vectorial | Sí | 0.96 | 4000 |
+| D | Híbrida | Sí | 0.96 | 3754 |
+
+### Precisión@5 por query
+
+| Query | A | B | C | D |
+| --- | --- | --- | --- | --- |
+| Q1 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Q2 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Q3 | 0.80 | 0.80 | 1.00 | 1.00 |
+| Q4 | 1.00 | 1.00 | 1.00 | 1.00 |
+| Q5 | 0.80 | 0.80 | 0.80 | 0.80 |
