@@ -150,3 +150,41 @@ Elegido `pypdf` (PDF) + `python-docx` (Word) en `app/services/attachments.py`. M
 `uv run pytest` — incluye `tests/test_sessions.py`: (1) dos turnos enlazados actualizan el `project_metadata`, (2) el contenido de un adjunto llega al prompt, (3) la ventana deslizante nunca supera `MAX_TURNS`. Las llamadas al LLM se mockean (rápidos, sin coste).
 
 > **Fuera de alcance** (sesión en vivo): resumen acumulativo / anclas, tier dinámico, persistencia entre reinicios, y **búsqueda web + function calling a BBDD** (mecanismos 2 y 3 del artículo de contexto dinámico).
+
+## Sesión 07 — Pipeline mínimo de embeddings y chunking
+
+Módulo nuevo `app/embedding_pipeline/` que convierte presupuestos históricos (JSON) en vectores. Todavía **no se persiste nada** — los vectores se generan en memoria y se devuelven por HTTP; la persistencia en pgvector llega en la Sesión 08.
+
+- `chunker.py` — `JSONStructuralChunker`: un componente del presupuesto = un chunk. El texto embebido prepende el contexto del presupuesto padre (proyecto, sector, año, tecnología) para que el componente no pierda de vista a qué cliente pertenece.
+- `embedder.py` — `OpenAIEmbedder` (`text-embedding-3-small`, 1536 dimensiones). `embed_many` llama a la API en batches de 100 chunks, con reintento simple ante `RateLimitError` (1s/2s/4s).
+- `router.py` — `POST /api/v1/embeddings/ingest` (recibe `{"budgets": [...]}`, devuelve los chunks vectorizados + stats).
+
+> Nota sobre el prefijo: el enunciado ilustra la ruta como `POST /embeddings/ingest` sin prefijo; en este repo todos los routers ya se registran bajo `/api/v1` (ver `estimations.py`, `sessions.py`), así que la ruta real es `POST /api/v1/embeddings/ingest` para mantener consistencia con el resto del servicio.
+
+### Datos de ejemplo
+
+`data/budgets_sample.json` — 15 presupuestos **sintéticos** (no hay dataset oficial del programa disponible en este entorno), cubriendo fintech, e-commerce, healthcare e industrial/tech, con 62 componentes en total. Respeta exactamente el esquema del enunciado.
+
+### Ejecutar el endpoint
+
+Este repo todavía no tiene Docker Compose (se introduce en la Sesión 08), así que se corre local con `uv`:
+
+```bash
+uv run uvicorn app.main:app --reload
+```
+
+Swagger: http://localhost:8000/docs — probar `POST /api/v1/embeddings/ingest` con el contenido de `data/budgets_sample.json` (campo `budgets`).
+
+### Script `compare.py`
+
+Similitud coseno entre dos textos, calculada a mano (sin numpy):
+
+```bash
+uv run python scripts/compare.py \
+  --text-a "OAuth 2.0 authentication backend for fintech" \
+  --text-b "JWT-based authorization service for banking app"
+```
+
+### Sanity check
+
+Resultados reales de las 3 parejas de validación en [`app/embedding_pipeline/SANITY_CHECK.md`](app/embedding_pipeline/SANITY_CHECK.md).
