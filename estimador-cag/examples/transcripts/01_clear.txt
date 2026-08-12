@@ -1,0 +1,15 @@
+Buenas, gracias por el tiempo. Os cuento rápido lo que necesitamos.
+
+Somos un banco digital pequeño, operamos en España y Portugal, y queremos construir
+una API de banca móvil con autenticación OAuth 2.0 y cumplimiento PSD2. Necesitamos
+gestión de sesión basada en JWT, con rotación de refresh tokens y aislamiento de
+tokens por cliente porque somos multi-tenant.
+
+La pila tecnológica que ya usamos internamente es Ruby on Rails con PostgreSQL y
+Redis, así que preferiríamos mantenernos ahí si tiene sentido para vosotros.
+También necesitamos un servicio de ledger de transacciones con escritura idempotente
+y conciliación contra el core bancario, más un módulo de detección de fraude básico
+con scoring por reglas.
+
+El plazo objetivo es lanzar un piloto en tres meses. ¿Podéis darnos una estimación
+de horas y fases con esta información?

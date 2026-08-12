@@ -1,0 +1,23 @@
+Vale, os explico, pero os aviso de que igual cambio de opinión a mitad porque todavía
+lo estamos discutiendo internamente.
+
+Al principio pensábamos en una tienda online normal, catálogo de productos, carrito,
+checkout con tarjeta, lo típico. Pero luego, hablando con el equipo, nos dimos cuenta
+de que en realidad el problema más gordo que tenemos ahora mismo es interno: el
+equipo de operaciones sigue gestionando el inventario con hojas de cálculo y eso nos
+está costando errores de stock constantemente. Así que a lo mejor lo que necesitamos
+de verdad es una herramienta interna de gestión de inventario, no una tienda.
+
+Bueno, aunque pensándolo otra vez, si vamos a tocar el inventario, quizás tiene
+sentido hacer las dos cosas a la vez: la tienda online y la herramienta interna,
+conectadas. O no sé, igual eso dispara mucho el presupuesto y preferimos ir por
+fases, primero una cosa y luego la otra, pero todavía no hemos decidido cuál primero.
+
+También ha salido el tema de si merece la pena tener una app móvil para los clientes
+o si con la web responsive vale, y ahí tampoco hay consenso en el equipo. Y luego
+está lo de las notificaciones push para avisos de stock, que a alguien le pareció
+buena idea pero no es prioritario, o bueno, no sabemos si lo es.
+
+La verdad es que no os puedo dar un alcance cerrado todavía. ¿Podéis darnos algo
+orientativo con lo que os he contado, aunque sea impreciso, para al menos saber en
+qué rango nos movemos?

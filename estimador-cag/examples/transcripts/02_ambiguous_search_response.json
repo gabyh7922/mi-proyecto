@@ -1,0 +1,87 @@
+{
+  "query": "Bueno, pues nada, contadme si os parece que esto tiene sentido, porque llevamos\ndándole vueltas un tiempo y todavía no lo tenemos del todo claro, la verdad.\n\nA ver, la idea original era hacer algo parecido a lo que hablábamos el otro día por\nSlack, ¿te acuerdas? No es exactamente eso pero se le parece. Básicamente queremos\njuntar en un sitio a varias clínicas pequeñas con pacientes que necesitan tratamientos\nconcretos, algo tipo Stripe Connect pero para el sector salud, ¿me explico? Cada\nclínica con su panel, sus pagos, sus comisiones... el tema de mover dinero entre\ncuentas nos preocupa un poco por el KYC, porque vamos a arrancar en Alemania con dos\nclínicas piloto en Múnich, así que ahí entra la BaFin y toda esa regulación.\n\nAh, y antes de que se me olvide, mi socio quería que os comentara también que él viene\ndel mundo del retail, tiene una tienda de ropa que monta ferias los fines de semana,\ny a lo mejor en el futuro también queremos algo para eso, aunque eso es otro proyecto,\nno sé si os interesa que lo mencione aquí o mejor lo dejamos para otra reunión.\n\nVolviendo a lo de las clínicas: la conciliación contable con SAP no es negociable,\nya lo tienen montado ahí y no se van a mover. Ah, y el año pasado hice un curso de\ngestión de proyectos que me abrió mucho la cabeza, la verdad, os lo recomiendo.\n\n¿Cuánto nos podría salir esto? Y sobre todo, ¿por dónde empezaríais vosotros?\n",
+  "k": 5,
+  "search_time_ms": 2334.24,
+  "results": [
+    {
+      "chunk_id": 28,
+      "document_id": 7,
+      "chunk_type": "budget_component",
+      "content": "[Project: Patient record management system for a multi-clinic provider]\n[Client sector: healthcare | Year: 2023 | Main tech: python_django]\n\nComponent: Appointment scheduling service\nDescription: Multi-clinic appointment scheduling with provider availability rules, waitlists, and automated reminder emails/SMS.\nTech stack: python_django, postgresql\nComplexity: medium\nEstimated hours: 110",
+      "distance": 0.6324200160200637,
+      "metadata": {
+        "year": 2023,
+        "budget_id": "BUD-2023-005",
+        "complexity": "medium",
+        "component_id": "SCHED-001",
+        "client_sector": "healthcare",
+        "estimated_hours": 110,
+        "main_technology": "python_django"
+      }
+    },
+    {
+      "chunk_id": 31,
+      "document_id": 8,
+      "chunk_type": "budget_component",
+      "content": "[Project: Telemedicine platform for remote consultations and e-prescriptions]\n[Client sector: healthcare | Year: 2024 | Main tech: node_express]\n\nComponent: Video consultation service\nDescription: WebRTC-based video consultation service with waiting room, screen sharing, and session recording consent flow.\nTech stack: node_express, webrtc\nComplexity: high\nEstimated hours: 150",
+      "distance": 0.6394173131243385,
+      "metadata": {
+        "year": 2024,
+        "budget_id": "BUD-2024-006",
+        "complexity": "high",
+        "component_id": "VIDEO-001",
+        "client_sector": "healthcare",
+        "estimated_hours": 150,
+        "main_technology": "node_express"
+      }
+    },
+    {
+      "chunk_id": 16,
+      "document_id": 4,
+      "chunk_type": "budget_component",
+      "content": "[Project: Online marketplace revamp with improved search and checkout]\n[Client sector: ecommerce | Year: 2023 | Main tech: node_express]\n\nComponent: Checkout with Stripe integration\nDescription: Checkout flow integrating Stripe for card payments and Klarna for buy-now-pay-later, with order confirmation emails.\nTech stack: node_express, postgresql\nComplexity: high\nEstimated hours: 110",
+      "distance": 0.6441926313350833,
+      "metadata": {
+        "year": 2023,
+        "budget_id": "BUD-2023-003",
+        "complexity": "high",
+        "component_id": "CHECKOUT-001",
+        "client_sector": "ecommerce",
+        "estimated_hours": 110,
+        "main_technology": "node_express"
+      }
+    },
+    {
+      "chunk_id": 29,
+      "document_id": 7,
+      "chunk_type": "budget_component",
+      "content": "[Project: Patient record management system for a multi-clinic provider]\n[Client sector: healthcare | Year: 2023 | Main tech: python_django]\n\nComponent: HL7 integration service\nDescription: HL7v2 message ingestion from lab systems, mapping results into the internal patient record schema.\nTech stack: python_django\nComplexity: high\nEstimated hours: 130",
+      "distance": 0.6593247830527186,
+      "metadata": {
+        "year": 2023,
+        "budget_id": "BUD-2023-005",
+        "complexity": "high",
+        "component_id": "HL7-001",
+        "client_sector": "healthcare",
+        "estimated_hours": 130,
+        "main_technology": "python_django"
+      }
+    },
+    {
+      "chunk_id": 27,
+      "document_id": 7,
+      "chunk_type": "budget_component",
+      "content": "[Project: Patient record management system for a multi-clinic provider]\n[Client sector: healthcare | Year: 2023 | Main tech: python_django]\n\nComponent: HIPAA-compliant patient record database\nDescription: Encrypted-at-rest patient record store with field-level access control and full audit trail of every read and write.\nTech stack: python_django, postgresql\nComplexity: high\nEstimated hours: 160",
+      "distance": 0.67053447787661,
+      "metadata": {
+        "year": 2023,
+        "budget_id": "BUD-2023-005",
+        "complexity": "high",
+        "component_id": "EHR-001",
+        "client_sector": "healthcare",
+        "estimated_hours": 160,
+        "main_technology": "python_django"
+      }
+    }
+  ]
+}

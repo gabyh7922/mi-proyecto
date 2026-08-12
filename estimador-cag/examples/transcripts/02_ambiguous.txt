@@ -1,0 +1,21 @@
+Bueno, pues nada, contadme si os parece que esto tiene sentido, porque llevamos
+dándole vueltas un tiempo y todavía no lo tenemos del todo claro, la verdad.
+
+A ver, la idea original era hacer algo parecido a lo que hablábamos el otro día por
+Slack, ¿te acuerdas? No es exactamente eso pero se le parece. Básicamente queremos
+juntar en un sitio a varias clínicas pequeñas con pacientes que necesitan tratamientos
+concretos, algo tipo Stripe Connect pero para el sector salud, ¿me explico? Cada
+clínica con su panel, sus pagos, sus comisiones... el tema de mover dinero entre
+cuentas nos preocupa un poco por el KYC, porque vamos a arrancar en Alemania con dos
+clínicas piloto en Múnich, así que ahí entra la BaFin y toda esa regulación.
+
+Ah, y antes de que se me olvide, mi socio quería que os comentara también que él viene
+del mundo del retail, tiene una tienda de ropa que monta ferias los fines de semana,
+y a lo mejor en el futuro también queremos algo para eso, aunque eso es otro proyecto,
+no sé si os interesa que lo mencione aquí o mejor lo dejamos para otra reunión.
+
+Volviendo a lo de las clínicas: la conciliación contable con SAP no es negociable,
+ya lo tienen montado ahí y no se van a mover. Ah, y el año pasado hice un curso de
+gestión de proyectos que me abrió mucho la cabeza, la verdad, os lo recomiendo.
+
+¿Cuánto nos podría salir esto? Y sobre todo, ¿por dónde empezaríais vosotros?
