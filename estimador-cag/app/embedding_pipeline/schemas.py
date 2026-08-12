@@ -8,6 +8,7 @@ abajo); `POST /search` resuelve búsquedas semánticas sobre lo ya persistido.
 """
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -73,6 +74,9 @@ class IngestResponse(BaseModel):
 class SearchRequest(BaseModel):
     query: str
     k: int = Field(default=5, ge=1, le=50)
+    # Sesión 10: modo de búsqueda y reranking, activables por request sin tocar código.
+    search_mode: Literal["vector", "hybrid"] = "vector"
+    rerank: bool = False
 
 
 class SearchResult(BaseModel):

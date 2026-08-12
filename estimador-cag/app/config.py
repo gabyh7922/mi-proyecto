@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # Postgres + pgvector (Sesión 08). Driver async: postgresql+asyncpg://...
     database_url: str = "postgresql+asyncpg://estimator:estimator@localhost:5433/estimator"
 
+    # Sesión 10: anchura de la recuperación amplia (recall) antes de fusionar/rerankear,
+    # cuántos se quedan tras el reranking, y la constante de suavizado de RRF.
+    retrieval_recall_k: int = 50
+    rerank_top_n: int = 5
+    rrf_k: int = 60
+
 
 @lru_cache
 def get_settings() -> Settings:

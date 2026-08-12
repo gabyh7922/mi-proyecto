@@ -245,3 +245,53 @@ docker compose run --rm ai_service uv run python scripts/query_examples.py
 ```
 
 `scripts/query_examples.py` corre 5 queries representativas (match directo, reformulación semántica, dominio distinto, ambigua, específica) contra `/api/v1/search` en proceso (vía `httpx.AsyncClient` + `ASGITransport`, el mismo patrón que ya usan los tests del proyecto — así el script no depende de que haya un servidor HTTP levantado aparte). Output real en [`output_examples.txt`](output_examples.txt).
+
+## Sesión 10 — Búsqueda híbrida y reranking
+
+> **Nota sobre el origen de este trabajo**: el enunciado de este ejercicio da por hecho un pipeline RAG completo (reformulador de queries, generador) de una "Sesión 09" que este repo no construyó (nuestro Ejercicio 9 fue únicamente diagnóstico, sin código nuevo — ver `arquitectura-actual.md` en la rama `session-09/pre-work`). El enunciado ofrece como alternativa forkear `LIDR-academy/ai-engineering` y trabajar desde ahí; lo hicimos para **verificar qué piezas hacían falta** (wrapper de cross-encoder, migración FTS, forma del pipeline recall-then-rerank), pero ese fork ya trae la solución completa del ejercicio resuelta (pipeline, golden set y script de medición incluidos). Por integridad, el código de esta sección — migración, fusión RRF, wrapper del reranker, pipeline de recuperación, golden set y script de medición — está **reimplementado desde cero en este repo**, no copiado del fork. Solo el patrón general (recall-then-rerank, RRF por posiciones, modelo `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`) viene informado por haber inspeccionado esa referencia.
+
+Añade búsqueda léxica (PostgreSQL full-text) y reranking con cross-encoder al endpoint `/api/v1/search` existente, activables por parámetro sin tocar código.
+
+### Búsqueda full-text
+
+Migración `alembic/versions/0002_session10_fts.py`: columna `content_tsv` (tsvector generada, configuración `'spanish'` porque el corpus está en español) + índice GIN. Los términos técnicos en inglés que el diccionario no reconoce ("OAuth", "Kubernetes", "Stripe") pasan casi intactos — justo lo que la rama léxica necesita para discriminarlos.
+
+### Búsqueda híbrida (RRF) y reranking
+
+- `app/embedding_pipeline/retrieval/fusion.py` — `reciprocal_rank_fusion()`: fusiona el ranking vectorial y el léxico por posición (no por puntuación bruta — coseno y `ts_rank_cd` viven en escalas incomparables).
+- `app/embedding_pipeline/retrieval/reranker.py` — `CrossEncoderReranker`: wrapper perezoso sobre `sentence-transformers` (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingüe, corre en CPU). Se carga una sola vez por proceso.
+- `app/embedding_pipeline/retrieval/pipeline.py` — `retrieve()`: compone las 4 configuraciones. `search_mode="vector"|"hybrid"` decide si hay rama léxica; `rerank=True` recupera ancho (`recall_k=50`) y deja que el cross-encoder reordene y recorte a `top_k`.
+- Expuesto vía `SearchRequest.search_mode` / `SearchRequest.rerank` en `POST /api/v1/search` — cuatro configuraciones invocables por parámetro del mismo endpoint.
+
+Verificar que el modelo de reranking carga:
+
+```bash
+uv run python -m app.embedding_pipeline.retrieval.verify_reranker
+```
+
+> Nota de plataforma: en Mac Intel (x86_64), PyTorch dejó de publicar wheels para macOS desde la versión 2.3 — hay que fijar `torch==2.2.2` (y `sentence-transformers<4`, que arrastra un `transformers` compatible) o `sentence-transformers` falla al importar con `NameError: name 'torch' is not defined`. Ya está fijado en `pyproject.toml`; documentado aquí por si se reproduce en otra máquina Intel.
+
+### Golden set y medición
+
+[`evals/golden_retrieval.json`](evals/golden_retrieval.json): 5 queries originales anotadas a mano sobre los 15 presupuestos sintéticos, con distractores deliberados cross-sector (p. ej. Q1 incluye a propósito un presupuesto de orquestación de pagos que menciona "banking" de pasada, para ver si el sistema lo confunde con banca real).
+
+```bash
+uv run python scripts/eval_retrieval.py
+```
+
+Resultado real (corpus de 62 chunks, `k=5`, mediana de 3 corridas por query tras un calentamiento descartado):
+
+| Config | Búsqueda | Reranking | Precisión@5 | Latencia mediana (ms) |
+| --- | --- | --- | --- | --- |
+| A | Vectorial | No | 0.92 | 36 |
+| B | Híbrida | No | 0.92 | 39 |
+| C | Vectorial | Sí | 0.96 | 4000 |
+| D | Híbrida | Sí | 0.96 | 3754 |
+
+### Conclusiones
+
+En este corpus de demo (62 chunks, 15 presupuestos, sectores bien diferenciados), la búsqueda vectorial sola ya rinde alto (0.92): el problema que ataca la híbrida — identificadores literales enterrados en el vector — casi no aparece en mi golden set, porque escribí queries conceptuales, no queries con nombres de producto exactos. Por eso B apenas se distingue de A (mismo 0.92, +3 ms). El reranking sí mueve la aguja (+0.04, arregla exactamente la query Q3 que antes perdía un chunk relevante), pero a un costo de latencia real: ~100× más lento (36-39 ms → 3.7-4 s), porque el cross-encoder corre en CPU sin GPU en esta máquina, sobre un pool de 50 candidatos, tres veces por medición.
+
+¿Qué usaría en el proyecto? **B (híbrida, sin reranking)** como default. La razón no está en esta tabla sino en lo que esta tabla no mide: mi golden set no incluye ninguna query con un identificador literal exacto (nombre de tecnología, cliente, producto), que es precisamente el caso donde el material teórico predice que la híbrida gana con claridad — y mi corpus sí tiene esos términos (Stripe, Kubernetes, SAP, HL7...) en el contenido, aunque mis 5 queries no los exploten. Activarla cuesta casi nada (3 ms) y es una red de seguridad barata para ese perfil de consulta que no medí pero sé que existe en producción.
+
+¿Y el reranking? Con estos números, no lo activaría por defecto en este caso de uso. +0.04 de precisión no compensa multiplicar la latencia por 100 cuando la ganancia observada se concentra en una sola query de cinco — es exactamente la "zona traiciones" que describe el material: ganancia pequeña, coste que no es solo latencia sino un modelo más que operar. Lo dejaría como toggle disponible (ya lo es, por config) y lo reevaluaría con un golden set más grande y un corpus con más solapamiento semántico entre sectores, donde sí esperaría que la ganancia de reordenar fino se note más que en este corpus pequeño y ya bastante bien separado.

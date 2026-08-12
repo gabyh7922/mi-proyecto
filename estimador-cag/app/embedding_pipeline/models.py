@@ -9,7 +9,7 @@ from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import BigInteger, ForeignKey, Text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -48,5 +48,8 @@ class Chunk(Base):
         "metadata", JSONB, nullable=False, server_default="{}"
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
+    # Columna generada (Sesión 10, migración 0002): nunca se escribe desde Python,
+    # Postgres la calcula sola a partir de `content`.
+    content_tsv: Mapped[str | None] = mapped_column(TSVECTOR)
 
     document: Mapped["Document"] = relationship(back_populates="chunks")
