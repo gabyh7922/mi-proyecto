@@ -1,0 +1,17 @@
+request_id: 90b7478e-2d71-4bdb-822d-2b9b9f82fd65
+retrieved chunk_ids: ['1', '10', '11', '13', '2', '3', '4', '5']
+
+=== Run 1: as generated ===
+- OAuth 2.0 authentication backend: grounded=True sources=[1]
+- API gateway with rate limiting: grounded=True sources=[5]
+- Transaction ledger service: grounded=True sources=[2]
+- Push notification service: grounded=True sources=[4]
+- Fraud detection module: grounded=True sources=[3]
+- PSD2 strong customer authentication compliance module: grounded=True sources=[13]
+report: grounded_components=['OAuth 2.0 authentication backend', 'API gateway with rate limiting', 'Transaction ledger service', 'Push notification service', 'Fraud detection module', 'PSD2 strong customer authentication compliance module'] dangling_components=[] insufficient_components=[]
+
+=== Run 2: tampered (one source chunk_id replaced with an invented id) ===
+Swapped chunk_id '1' -> '999999' on line 'OAuth 2.0 authentication backend'
+report: grounded_components=['API gateway with rate limiting', 'Transaction ledger service', 'Push notification service', 'Fraud detection module', 'PSD2 strong customer authentication compliance module'] dangling_components=['OAuth 2.0 authentication backend'] insufficient_components=[]
+
+OK -- the dangling citation introduced on purpose was detected.

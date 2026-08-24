@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     rerank_top_n: int = 5
     rrf_k: int = 60
 
+    # Sesión 11: modelo para el generador de estimaciones citadas por línea
+    # (OpenAI Responses API, `client.responses.parse`).
+    generation_model: str = "gpt-4o-mini"
+
 
 @lru_cache
 def get_settings() -> Settings:

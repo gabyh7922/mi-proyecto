@@ -295,3 +295,65 @@ En este corpus de demo (62 chunks, 15 presupuestos, sectores bien diferenciados)
 ¿Qué usaría en el proyecto? **B (híbrida, sin reranking)** como default. La razón no está en esta tabla sino en lo que esta tabla no mide: mi golden set no incluye ninguna query con un identificador literal exacto (nombre de tecnología, cliente, producto), que es precisamente el caso donde el material teórico predice que la híbrida gana con claridad — y mi corpus sí tiene esos términos (Stripe, Kubernetes, SAP, HL7...) en el contenido, aunque mis 5 queries no los exploten. Activarla cuesta casi nada (3 ms) y es una red de seguridad barata para ese perfil de consulta que no medí pero sé que existe en producción.
 
 ¿Y el reranking? Con estos números, no lo activaría por defecto en este caso de uso. +0.04 de precisión no compensa multiplicar la latencia por 100 cuando la ganancia observada se concentra en una sola query de cinco — es exactamente la "zona traiciones" que describe el material: ganancia pequeña, coste que no es solo latencia sino un modelo más que operar. Lo dejaría como toggle disponible (ya lo es, por config) y lo reevaluaría con un golden set más grande y un corpus con más solapamiento semántico entre sectores, donde sí esperaría que la ganancia de reordenar fino se note más que en este corpus pequeño y ya bastante bien separado.
+
+## Sesión 11 — Citación verificable a nivel de línea + evaluación RAGAS
+
+> **Nota sobre el origen de este trabajo**: el enunciado da por hecho un generador estructurado de una "Sesión 09" que ya produce estimaciones en JSON con citación (gruesa) obligatoria y política de *insufficient context*. Como ya quedó documentado en la Sesión 10, nuestro Ejercicio 9 fue solo diagnóstico (`session-09/pre-work`, sin código nuevo) — ese generador nunca existió en este repo. El endpoint de estimación real (`POST /api/v1/estimate`, Sesión 4) sigue devolviendo texto libre, no JSON estructurado. Para poder subir la citación a nivel de línea (el objetivo real de este ejercicio) hacía falta primero algo a lo que subírsela, así que este módulo construye ese generador mínimo desde cero — con citación por línea desde el primer commit, no como una migración de una citación gruesa preexistente — y lo documenta como lo que es: la base que el enunciado asumía, no la funcionalidad que pide medir.
+
+### Parte 1 — Citación verificable a nivel de línea
+
+Módulo nuevo `app/generation/`, en inglés (nombres, comentarios, logs, literales, prompts) según pide el enunciado; el resto del repo sigue en español.
+
+- [`schemas.py`](app/generation/schemas.py) — `SourceReference` (`chunk_id`, `document_id`, `evidence`), `EstimateLineItem` (`component`, `hours`, `rationale`, `grounded`, `sources`) y `CitationReport`. La regla de integridad (`grounded=True` ⇒ ≥1 fuente; `grounded=False` ⇒ sin fuentes y sin horas) es un `model_validator(mode="after")` de Pydantic v2: se dispara en el momento en que se parsea el JSON del modelo, así que una respuesta que la viole nunca llega a construirse como `Estimate` válido.
+  - Desviación deliberada del esquema del enunciado: `hours: float | None` en vez de `hours: float`. Con `float` obligatorio, una línea `grounded=False` está forzada a llevar *algún* número — el propio tipo empuja a inventar un cero o un valor de relleno. `None` es la señal honesta de "no hay cifra que reportar", coherente con la política de *insufficient context*.
+- [`prompts.py`](app/generation/prompts.py) — `GENERATION_INSTRUCTIONS` obliga a citar `chunk_id` textual del contexto (nunca inventado), a copiar la cifra/fragmento literal en `evidence` (no parafrasear), y a poner `grounded=False` en vez de estimar a ojo cuando no hay soporte. `render_retrieved_context()` es lo que propaga el `chunk_id`/`document_id` de cada chunk recuperado al prompt — sin eso no hay nada que el modelo pueda citar de verdad.
+- [`generator.py`](app/generation/generator.py) — `generate_estimate()` llama a `client.responses.parse(..., text_format=Estimate)` (Responses API, `gpt-4o-mini` por defecto, configurable vía `GENERATION_MODEL`).
+- [`citations.py`](app/generation/citations.py) — `verify_citations(estimate, retrieved_chunk_ids, request_id=...)` recorre cada línea `grounded=True` y comprueba que **todos** sus `chunk_id` citados estén en el conjunto que de verdad se recuperó; si falta alguno, la línea entera se marca `dangling` (una línea con una fuente real y una inventada no es "medio confiable"). Devuelve un `CitationReport` con tres listas disjuntas: `grounded_components`, `dangling_components`, `insufficient_components`. Loguea con `log_event` (ver nota más abajo) correlacionado por `request_id`.
+- [`pipeline.py`](app/generation/pipeline.py) — `run_generation_pipeline()`: junta `embed_one` + `retrieve()` (búsqueda híbrida + rerank de la Sesión 10, sin tocarla) + `generate_estimate()` + `verify_citations()`. Es la unidad que ejercita tanto el script de RAGAS como la demo de citaciones.
+
+**Por qué `log_event` y no `structlog`**: el enunciado lo lista en el stack de referencia, pero la Sesión 6 (`app/observability.py`) ya documentó por qué este proyecto no suma `structlog` como dependencia — `log_event` emite el mismo JSON estructurado por línea, y ya acepta `request_id` como kwarg. Añadir la librería solo para este módulo habría sido inconsistente con esa decisión ya tomada y documentada.
+
+**Verificación de citaciones sobre una estimación real** (no solo unitaria): [`scripts/verify_citations_demo.py`](scripts/verify_citations_demo.py) genera una estimación real contra el corpus, confirma que las seis líneas citan `chunk_id` reales, y luego **tampera a propósito** un `chunk_id` de una fuente por uno inventado (`999999`) para comprobar que `verify_citations` la detecta como colgante. Salida real en [`citation_verification_example.txt`](citation_verification_example.txt):
+
+```
+=== Run 1: as generated ===
+report: grounded_components=[... 6 líneas ...] dangling_components=[] insufficient_components=[]
+
+=== Run 2: tampered (one source chunk_id replaced with an invented id) ===
+Swapped chunk_id '1' -> '999999' on line 'OAuth 2.0 authentication backend'
+report: grounded_components=[... 5 líneas ...] dangling_components=['OAuth 2.0 authentication backend'] insufficient_components=[]
+
+OK -- the dangling citation introduced on purpose was detected.
+```
+
+Además, [`tests/test_estimate_schema.py`](tests/test_estimate_schema.py) y [`tests/test_citations.py`](tests/test_citations.py) cubren la regla de integridad del esquema y la detección de citaciones colgantes (incluida una línea con una fuente real y una inventada mezcladas) de forma determinista, sin llamada a ningún LLM.
+
+```bash
+uv run python scripts/verify_citations_demo.py
+uv run pytest tests/test_estimate_schema.py tests/test_citations.py
+```
+
+### Parte 2 — Evaluación RAGAS
+
+[`evals/golden_retrieval.json`](evals/golden_retrieval.json): se **extendió** el golden set de la Sesión 10 (no se duplicó en un archivo aparte) con un campo `ground_truth` por query. Cada respuesta de referencia la escribí a mano a partir de las horas reales de los componentes de los presupuestos en `relevant_budget_ids` (ver `data/budgets_sample.json`), no a partir de lo que el sistema generaba — para que `context_recall` mida algo real y no una profecía autocumplida.
+
+[`scripts/eval_ragas.py`](scripts/eval_ragas.py) corre el pipeline real (`run_generation_pipeline`) sobre las 5 queries, arma un `EvaluationDataset` de RAGAS (`ragas==0.2.15`; los nombres de columna de esa versión son `user_input`/`response`/`retrieved_contexts`/`reference`, no `question`/`answer`/`contexts`/`ground_truth` como en el pseudocódigo del enunciado — la API cambió entre versiones tal como advierte el propio material) y calcula las cuatro métricas con juez `gpt-4o-mini` y embeddings `text-embedding-3-small`, contra la misma `OPENAI_API_KEY` del `.env`.
+
+```bash
+uv run python scripts/eval_ragas.py
+```
+
+Resultado real (salida completa en [`evals/ragas_report.txt`](evals/ragas_report.txt)):
+
+| Query | faithfulness | answer_relevancy | context_precision | context_recall |
+| --- | --- | --- | --- | --- |
+| Q1 | 0.72 | 0.43 | 1.00 | 0.40 |
+| Q2 | 0.00 | 0.43 | 1.00 | 0.60 |
+| Q3 | 1.00 | 0.47 | 1.00 | 0.83 |
+| Q4 | 0.50 | 0.27 | 1.00 | 0.80 |
+| Q5 | 0.73 | 0.46 | 0.94 | 1.00 |
+| **Average** | 0.59 | 0.42 | 0.99 | 0.73 |
+
+### Nota — lo que más chirría
+
+Lo que más me llamó la atención es Q2: `faithfulness=0.00` con `verify_citations` reportando las cinco líneas como `grounded` y **cero** citaciones colgantes en esa misma corrida (inspeccioné el caso a mano: cada `chunk_id` citado corresponde de verdad al componente y a la cifra que dice citar). Es la demostración, con datos propios y no solo con la teoría del enunciado, de que integridad referencial y fidelidad semántica son garantías distintas: mis `rationale` son frases genéricas ("aligns with similar high-complexity components requiring integration") que no citan el contenido de la fuente en sí, así que el juez de RAGAS —que descompone la respuesta en afirmaciones atómicas y las contrasta contra el contexto— no encuentra con qué respaldarlas, aunque la cifra y el `chunk_id` sean perfectamente reales. `answer_relevancy` también sale bajo en las cinco queries (0.27–0.47): sospecho que es un artefacto de formato — RAGAS reconstruye preguntas a partir de mi respuesta para compararlas por embedding contra la query original, y mi respuesta es una lista de líneas técnicas ("component: Xh — rationale"), no una respuesta narrativa que se parafrasee de vuelta a la pregunta amplia. `context_recall` de Q1 (0.40) es el más bajo del set: la recuperación trajo BUD-2024-001 con fuerza pero se quedó corta en representar BUD-2024-002 y BUD-2024-010, que mi propio `ground_truth` sí exige para PSD2 y MFA.

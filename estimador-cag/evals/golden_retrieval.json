@@ -2,36 +2,42 @@
   "annotation_criterion": "Relevant if the historical budget would serve as a direct effort reference for estimating this project — not merely a same-sector or lexically-close match.",
   "corpus": "data/budgets_sample.json (15 synthetic budgets, 62 chunks, chunk_type=budget_component)",
   "k": 5,
+  "ground_truth_note": "Sesión 11: `ground_truth` por query, añadido sobre este mismo golden set de la Sesión 10 (no se duplica el archivo). Cada respuesta de referencia la escribí a mano a partir de las horas reales de los componentes de los presupuestos listados en `relevant_budget_ids` (ver `data/budgets_sample.json`), simulando el criterio de un experto: qué componente citar, con qué rango de horas, y con qué salvedad cuando las fuentes no coinciden exactamente en alcance.",
   "queries": [
     {
       "id": "Q1",
       "query": "Mobile banking API with OAuth 2.0 authentication, JWT session management and PSD2 strong customer authentication compliance.",
       "relevant_budget_ids": ["BUD-2024-001", "BUD-2024-002", "BUD-2024-010"],
-      "note": "Fintech auth/PSD2. Los tres presupuestos de finance con componentes de OAuth/JWT/PSD2 son referencia directa. Trampa: ninguno de otro sector menciona OAuth, pero BUD-2024-002 (PayFlow) es un caso límite deliberado — es orquestación de pagos, no banca, pero su AUTHZ-001 dice explícitamente 'for a banking application'."
+      "note": "Fintech auth/PSD2. Los tres presupuestos de finance con componentes de OAuth/JWT/PSD2 son referencia directa. Trampa: ninguno de otro sector menciona OAuth, pero BUD-2024-002 (PayFlow) es un caso límite deliberado — es orquestación de pagos, no banca, pero su AUTHZ-001 dice explícitamente 'for a banking application'.",
+      "ground_truth": "OAuth 2.0 authentication backend: around 120-150 hours (BUD-2024-001 AUTH-001: 120h; BUD-2024-010 OAUTH-001: 150h, a full authorization server). JWT session management: around 110-120 hours (BUD-2024-002 AUTHZ-001: 110h for a banking-style authorization service; BUD-2024-010 SESSION-001: 120h with refresh tokens). PSD2 strong customer authentication compliance module: around 60 hours (BUD-2024-010 PSD2-001). If multi-factor authentication is required beyond SCA, add around 90 hours (BUD-2024-010 MFA-001). Total for the authentication/compliance scope: roughly 380-420 hours depending on whether MFA is a separate line."
     },
     {
       "id": "Q2",
       "query": "E-commerce platform with product catalog search, shopping cart and checkout integration.",
       "relevant_budget_ids": ["BUD-2023-003", "BUD-2024-004", "BUD-2024-012"],
-      "note": "Los tres presupuestos de sector ecommerce. Trampa: BUD-2024-002 (PayFlow, finance) comparte vocabulario de checkout/pagos pero es infraestructura de pagos B2B, no un storefront — el mismo tipo de confusión cross-sector que vimos en el trace del Ejercicio 9 con 'Stripe Connect'."
+      "note": "Los tres presupuestos de sector ecommerce. Trampa: BUD-2024-002 (PayFlow, finance) comparte vocabulario de checkout/pagos pero es infraestructura de pagos B2B, no un storefront — el mismo tipo de confusión cross-sector que vimos en el trace del Ejercicio 9 con 'Stripe Connect'.",
+      "ground_truth": "Product catalog full-text search: around 130 hours (BUD-2023-003 SEARCH-001). Shopping cart service: around 90 hours (BUD-2023-003 CART-001). Checkout/payment integration: around 90-110 hours (BUD-2023-003 CHECKOUT-001: 110h with Stripe integration; BUD-2024-012 PAY-001: 90h for a simpler payment processing integration). If order tracking is in scope, add around 100 hours (BUD-2024-004 TRACK-001). Total for search + cart + checkout alone: roughly 310-330 hours."
     },
     {
       "id": "Q3",
       "query": "Telemedicine platform with video consultations, e-prescriptions and patient authentication with MFA.",
       "relevant_budget_ids": ["BUD-2024-006", "BUD-2023-005"],
-      "note": "CarePlus (telemedicina) es el match directo; MediTrack (historia clínica, HIPAA, HL7) es referencia parcial válida (mismo dominio clínico, componentes de paciente). Trampa: BUD-2023-013 (WellnessHub) es healthcare por sector pero bienestar corporativo, no clínico — no debería contar."
+      "note": "CarePlus (telemedicina) es el match directo; MediTrack (historia clínica, HIPAA, HL7) es referencia parcial válida (mismo dominio clínico, componentes de paciente). Trampa: BUD-2023-013 (WellnessHub) es healthcare por sector pero bienestar corporativo, no clínico — no debería contar.",
+      "ground_truth": "Video consultation service: around 150 hours (BUD-2024-006 VIDEO-001). E-prescription module: around 120 hours (BUD-2024-006 PRESCRIBE-001). Patient authentication with MFA: around 80 hours (BUD-2024-006 PATAUTH-001). Insurance claims API, if in scope: around 90 hours (BUD-2024-006 CLAIMS-001). BUD-2023-005 is a partial reference only (clinical record management, not telemedicine itself) — its HIPAA-compliant patient record database (160h) and HL7 integration (130h) apply only if a full EHR is bundled into this project, which the query does not ask for. Core telemedicine scope: roughly 350-440 hours."
     },
     {
       "id": "Q4",
       "query": "Industrial IoT platform for real-time equipment monitoring, sensor telemetry ingestion and predictive maintenance.",
       "relevant_budget_ids": ["BUD-2022-007", "BUD-2023-011"],
-      "note": "FactoryNet (match directo: ingesta de sensores, dashboard, ML predictivo) y GreenGrid (telemetría energética + detección de anomalías: distinto vertical pero mismo patrón técnico transferible). Trampa: BUD-2023-008 (LogiChain) es industrial pero logística/almacén — comparte la palabra 'industrial', no la sustancia."
+      "note": "FactoryNet (match directo: ingesta de sensores, dashboard, ML predictivo) y GreenGrid (telemetría energética + detección de anomalías: distinto vertical pero mismo patrón técnico transferible). Trampa: BUD-2023-008 (LogiChain) es industrial pero logística/almacén — comparte la palabra 'industrial', no la sustancia.",
+      "ground_truth": "Sensor/telemetry ingestion pipeline: around 130-140 hours (BUD-2022-007 INGEST-001: 140h for MQTT sensor telemetry; BUD-2023-011 TELEM-001: 130h for smart meter telemetry — same technical pattern, different vertical). Real-time equipment dashboard: around 100 hours (BUD-2022-007 DASH-001). Predictive maintenance ML service: around 130 hours (BUD-2022-007 PREDICT-001); BUD-2023-011's demand forecasting service (110h) is a weaker analogue since it forecasts demand, not equipment failure. Alerting system: around 50 hours (BUD-2022-007 ALERT-001). Total: roughly 410-420 hours, closely matching BUD-2022-007's own total (420h) since it is the direct match."
     },
     {
       "id": "Q5",
       "query": "Migrating a monolithic application to microservices architecture on Kubernetes with a CI/CD pipeline and service mesh observability.",
       "relevant_budget_ids": ["BUD-2024-009"],
-      "note": "Único match real en el corpus (CloudNest). Query 'aguja en el pajar': ya vimos en la Sesión 08 (output_examples.txt) que la búsqueda vectorial la resuelve muy bien sola (distancia ~0.33), así que es la query de control para confirmar que hybrid+rerank no rompen lo que ya funcionaba."
+      "note": "Único match real en el corpus (CloudNest). Query 'aguja en el pajar': ya vimos en la Sesión 08 (output_examples.txt) que la búsqueda vectorial la resuelve muy bien sola (distancia ~0.33), así que es la query de control para confirmar que hybrid+rerank no rompen lo que ya funcionaba.",
+      "ground_truth": "Monolith decomposition into microservices: around 160 hours (BUD-2024-009 DECOMP-001). Kubernetes deployment pipeline with blue-green strategy: around 120 hours (BUD-2024-009 K8S-001). Service mesh observability: around 90 hours (BUD-2024-009 MESH-001). CI/CD pipeline revamp: around 40 hours (BUD-2024-009 CICD-001). Total: around 410 hours, matching BUD-2024-009 directly — this is the only real match in the corpus, so the estimate should lean almost entirely on this single source rather than averaging across unrelated projects."
     }
   ]
 }

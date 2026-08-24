@@ -1,0 +1,16 @@
+Salida real de `uv run python scripts/eval_ragas.py` (Sesión 11).
+
+Pipeline: retrieve() híbrido+rerank (Sesión 10, top_k=8) -> generate_estimate()
+(Responses API, gpt-4o-mini) -> verify_citations(). Juez RAGAS: gpt-4o-mini.
+Embeddings: text-embedding-3-small. ragas==0.2.15.
+
+## RAGAS -- faithfulness, answer_relevancy, context_precision, context_recall
+
+| Query | faithfulness | answer_relevancy | context_precision | context_recall |
+| --- | --- | --- | --- | --- |
+| Q1 | 0.72 | 0.43 | 1.00 | 0.40 |
+| Q2 | 0.00 | 0.43 | 1.00 | 0.60 |
+| Q3 | 1.00 | 0.47 | 1.00 | 0.83 |
+| Q4 | 0.50 | 0.27 | 1.00 | 0.80 |
+| Q5 | 0.73 | 0.46 | 0.94 | 1.00 |
+| **Average** | 0.59 | 0.42 | 0.99 | 0.73 |
